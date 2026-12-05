@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 class ShowCardTile extends StatelessWidget {
   final Show show;
+  final String heroTag;
   final bool isInWatchlist;
   final VoidCallback onTap;
 
   const ShowCardTile({
     super.key,
     required this.show,
+    required this.heroTag,
     required this.isInWatchlist,
     required this.onTap,
   });
@@ -38,28 +40,31 @@ class ShowCardTile extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    show.posterMedium,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return const ColoredBox(
-                        color: Color(0xFFF3F4F6),
-                        child: Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      );
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return const ColoredBox(
-                        color: Color(0xFFF3F4F6),
-                        child: Icon(
-                          Icons.movie_outlined,
-                          size: 36,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
+                  Hero(
+                    tag: heroTag,
+                    child: Image.network(
+                      show.posterMedium,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return const ColoredBox(
+                          color: Color(0xFFF3F4F6),
+                          child: Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return const ColoredBox(
+                          color: Color(0xFFF3F4F6),
+                          child: Icon(
+                            Icons.movie_outlined,
+                            size: 36,
+                            color: Colors.grey,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   Positioned(
                     top: 8,

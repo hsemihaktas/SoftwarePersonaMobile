@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 class WatchlistTile extends StatelessWidget {
   final Show show;
+  final String heroTag;
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
   const WatchlistTile({
     super.key,
     required this.show,
+    required this.heroTag,
     required this.onTap,
     required this.onRemove,
   });
@@ -27,23 +29,26 @@ class WatchlistTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                show.posterMedium,
-                width: 58,
-                height: 82,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox(
-                    width: 58,
-                    height: 82,
-                    child: ColoredBox(
-                      color: Color(0xFFF3F4F6),
-                      child: Icon(Icons.movie_outlined, color: Colors.grey),
-                    ),
-                  );
-                },
+            Hero(
+              tag: heroTag,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  show.posterMedium,
+                  width: 58,
+                  height: 82,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const SizedBox(
+                      width: 58,
+                      height: 82,
+                      child: ColoredBox(
+                        color: Color(0xFFF3F4F6),
+                        child: Icon(Icons.movie_outlined, color: Colors.grey),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
             const SizedBox(width: 12),

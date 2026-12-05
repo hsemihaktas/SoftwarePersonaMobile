@@ -1,3 +1,4 @@
+import 'package:cineshelf/components/featured_carousel.dart';
 import 'package:cineshelf/components/show_card_tile.dart';
 import 'package:cineshelf/models/show_model.dart';
 import 'package:cineshelf/services/api_service.dart';
@@ -96,12 +97,13 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
   }
 
-  Future<void> _openDetail(Show show) async {
+  Future<void> _openDetail(Show show, String heroTag) async {
     await Navigator.pushNamed(
       context,
       ShowDetailScreen.routeName,
       arguments: ShowDetailArgs(
         show: show,
+        heroTag: heroTag,
         isInWatchlist: _watchlistIds.contains(show.id),
         onToggleWatchlist: () => _toggleWatchlist(show.id),
       ),
@@ -127,8 +129,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final shows = _visibleShows;
-    final featuredShow =
-        _searchQuery.trim().isEmpty && _allShows.isNotEmpty ? _allShows.first : null;
+    final featuredShows = _searchQuery.trim().isEmpty
+        ? _allShows.take(5).toList()
+        : const <Show>[];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
@@ -244,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 14),
               Expanded(
-                child: _buildBody(shows, featuredShow),
+                child: _buildBody(shows, featuredShows),
               ),
             ],
           ),
@@ -253,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildBody(List<Show> shows, Show? featuredShow) {
+  Widget _buildBody(List<Show> shows, List<Show> featuredShows) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -303,13 +306,13 @@ class _HomeScreenState extends State<HomeScreen> {
       onRefresh: _loadShows,
       child: CustomScrollView(
         slivers: [
-          if (featuredShow != null)
+          if (featuredShows.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: _FeaturedBanner(
-                  show: featuredShow,
-                  onTap: () => _openDetail(featuredShow),
+                child: FeaturedCarousel(
+                  shows: featuredShows,
+                  onTapShow: _openDetail,
                 ),
               ),
             ),
@@ -325,10 +328,12 @@ class _HomeScreenState extends State<HomeScreen> {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final show = shows[index];
+                  final heroTag = 'grid-show-${show.id}';
                   return ShowCardTile(
                     show: show,
+                    heroTag: heroTag,
                     isInWatchlist: _watchlistIds.contains(show.id),
-                    onTap: () => _openDetail(show),
+                    onTap: () => _openDetail(show, heroTag),
                   );
                 },
                 childCount: shows.length,
@@ -336,102 +341,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FeaturedBanner extends StatelessWidget {
-  final Show show;
-  final VoidCallback onTap;
-
-  const _FeaturedBanner({required this.show, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 124,
-        decoration: BoxDecoration(
-          color: const Color(0xFF111827),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          children: [
-            Image.network(
-              show.posterMedium,
-              width: 90,
-              height: 124,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return const SizedBox(
-                  width: 90,
-                  height: 124,
-                  child: Icon(Icons.movie_outlined, color: Colors.white54),
-                );
-              },
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFBBF24),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'ÖNE ÇIKAN · ★ ${show.rating.toStringAsFixed(1)}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF111827),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      show.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${show.genres.take(2).join(' · ')} · ${show.year}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFD1D5DB),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.white70,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

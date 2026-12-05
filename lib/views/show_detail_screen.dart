@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 class ShowDetailArgs {
   final Show show;
+  final String heroTag;
   final bool isInWatchlist;
   final Future<void> Function() onToggleWatchlist;
 
   const ShowDetailArgs({
     required this.show,
+    required this.heroTag,
     required this.isInWatchlist,
     required this.onToggleWatchlist,
   });
@@ -75,28 +77,31 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                show.posterOriginal,
-                height: 360,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox(
-                    height: 360,
-                    child: ColoredBox(
-                      color: Color(0xFFF3F4F6),
-                      child: Center(
-                        child: Icon(
-                          Icons.movie_outlined,
-                          size: 56,
-                          color: Colors.grey,
+            Hero(
+              tag: widget.args.heroTag,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network(
+                  show.posterOriginal,
+                  height: 360,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const SizedBox(
+                      height: 360,
+                      child: ColoredBox(
+                        color: Color(0xFFF3F4F6),
+                        child: Center(
+                          child: Icon(
+                            Icons.movie_outlined,
+                            size: 56,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
             const SizedBox(height: 18),

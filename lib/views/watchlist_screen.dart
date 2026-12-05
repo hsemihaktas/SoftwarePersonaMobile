@@ -8,7 +8,7 @@ class WatchlistArgs {
   final Set<int> watchlistIds;
   final Future<void> Function(int showId) onRemove;
   final Future<void> Function() onClear;
-  final Future<void> Function(Show show) onOpenDetail;
+  final Future<void> Function(Show show, String heroTag) onOpenDetail;
 
   const WatchlistArgs({
     required this.allShows,
@@ -81,10 +81,12 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                         const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final show = items[index];
+                      final heroTag = 'watchlist-show-${show.id}';
                       return WatchlistTile(
                         show: show,
+                        heroTag: heroTag,
                         onTap: () async {
-                          await widget.args.onOpenDetail(show);
+                          await widget.args.onOpenDetail(show, heroTag);
                           if (mounted) setState(() {});
                         },
                         onRemove: () => _handleRemove(show.id),
