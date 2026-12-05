@@ -1,30 +1,31 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:cineshelf/models/show_model.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:cineshelf/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Show.fromJson parses TVMaze payload and strips HTML tags', () {
+    final json = {
+      'id': 1,
+      'name': 'Under the Dome',
+      'genres': ['Drama', 'Science-Fiction'],
+      'language': 'English',
+      'status': 'Ended',
+      'runtime': 60,
+      'premiered': '2013-06-24',
+      'rating': {'average': 6.6},
+      'image': {
+        'medium': 'https://static.tvmaze.com/medium.jpg',
+        'original': 'https://static.tvmaze.com/original.jpg',
+      },
+      'summary': '<p><b>Under the Dome</b> is a story.</p>',
+    };
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final show = Show.fromJson(json);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(show.id, 1);
+    expect(show.name, 'Under the Dome');
+    expect(show.year, '2013');
+    expect(show.rating, 6.6);
+    expect(show.summary, 'Under the Dome is a story.');
+    expect(show.toJson()['name'], 'Under the Dome');
   });
 }
