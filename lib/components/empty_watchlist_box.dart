@@ -1,3 +1,4 @@
+import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class EmptyWatchlistBox extends StatelessWidget {
@@ -7,6 +8,12 @@ class EmptyWatchlistBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = colors.isDark;
+    final titleColor = colors.textPrimary;
+    final subtitleColor = colors.textSecondary;
+    final circleColor = colors.surfaceVariant;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -15,8 +22,8 @@ class EmptyWatchlistBox extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF3F4F6),
+              decoration: BoxDecoration(
+                color: circleColor,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -26,21 +33,21 @@ class EmptyWatchlistBox extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'İzleme listen henüz boş',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF111827),
+                color: titleColor,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Beğendiğin yapımları keşfet ve izleme listene ekleyerek takip et.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5,
-                color: Color(0xFF6B7280),
+                color: subtitleColor,
                 height: 1.4,
               ),
             ),
@@ -48,8 +55,10 @@ class EmptyWatchlistBox extends StatelessWidget {
             ElevatedButton(
               onPressed: onExploreTap,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF111827),
-                foregroundColor: Colors.white,
+                backgroundColor:
+                    isDark ? const Color(0xFFFBBF24) : const Color(0xFF111827),
+                foregroundColor:
+                    isDark ? const Color(0xFF111827) : Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
                   vertical: 12,

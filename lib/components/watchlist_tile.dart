@@ -1,4 +1,5 @@
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WatchlistTile extends StatelessWidget {
@@ -17,15 +18,21 @@ class WatchlistTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final cardColor = colors.surface;
+    final borderColor = colors.border;
+    final titleColor = colors.textPrimary;
+    final subtitleColor = colors.textSecondary;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(color: borderColor),
         ),
         child: Row(
           children: [
@@ -60,10 +67,10 @@ class WatchlistTile extends StatelessWidget {
                     show.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF111827),
+                      color: titleColor,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -71,9 +78,9 @@ class WatchlistTile extends StatelessWidget {
                     '${show.genres.take(2).join(' · ')} · ${show.year}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF6B7280),
+                      color: subtitleColor,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -87,10 +94,10 @@ class WatchlistTile extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         '${show.rating.toStringAsFixed(1)} / 10',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF374151),
+                          color: titleColor,
                         ),
                       ),
                     ],

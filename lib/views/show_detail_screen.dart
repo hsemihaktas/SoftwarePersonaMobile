@@ -1,4 +1,5 @@
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ShowDetailArgs {
@@ -61,12 +62,19 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final show = widget.args.show;
+    final colors = AppColors.of(context);
+    final isDark = colors.isDark;
+    final bgColor = colors.background;
+    final titleColor = colors.textPrimary;
+    final bodyColor = colors.textSecondary;
+    final chipBg = colors.surfaceVariant;
+    final chipText = colors.textPrimary;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: bgColor,
+        surfaceTintColor: bgColor,
         title: const Text(
           'Detay',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
@@ -87,11 +95,11 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
-                    return const SizedBox(
+                    return SizedBox(
                       height: 360,
                       child: ColoredBox(
-                        color: Color(0xFFF3F4F6),
-                        child: Center(
+                        color: chipBg,
+                        child: const Center(
                           child: Icon(
                             Icons.movie_outlined,
                             size: 56,
@@ -107,10 +115,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             const SizedBox(height: 18),
             Text(
               show.name,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF111827),
+                color: titleColor,
               ),
             ),
             const SizedBox(height: 8),
@@ -125,15 +133,15 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
+                      color: chipBg,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       genre,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF374151),
+                        color: chipText,
                       ),
                     ),
                   ),
@@ -146,7 +154,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                   decoration: BoxDecoration(
                     color: show.status == 'Running'
                         ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFE5E7EB),
+                        : chipBg,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -156,7 +164,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                       fontWeight: FontWeight.w600,
                       color: show.status == 'Running'
                           ? const Color(0xFF166534)
-                          : const Color(0xFF374151),
+                          : chipText,
                     ),
                   ),
                 ),
@@ -168,32 +176,34 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                 _SpecBox(
                   label: 'PUAN',
                   value: '★ ${show.rating.toStringAsFixed(1)}',
+                  isDark: isDark,
                 ),
                 const SizedBox(width: 10),
-                _SpecBox(label: 'YIL', value: show.year),
+                _SpecBox(label: 'YIL', value: show.year, isDark: isDark),
                 const SizedBox(width: 10),
                 _SpecBox(
                   label: 'SÜRE',
                   value: show.runtime > 0 ? '${show.runtime} dk' : '—',
+                  isDark: isDark,
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Özet',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF111827),
+                color: titleColor,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               show.summary,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.55,
-                color: Color(0xFF4B5563),
+                color: bodyColor,
               ),
             ),
           ],
@@ -209,8 +219,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isInWatchlist
                     ? const Color(0xFF374151)
-                    : const Color(0xFF111827),
-                foregroundColor: Colors.white,
+                    : (isDark
+                        ? const Color(0xFFFBBF24)
+                        : const Color(0xFF111827)),
+                foregroundColor: (!_isInWatchlist && isDark)
+                    ? const Color(0xFF111827)
+                    : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -240,8 +254,13 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
 class _SpecBox extends StatelessWidget {
   final String label;
   final String value;
+  final bool isDark;
 
-  const _SpecBox({required this.label, required this.value});
+  const _SpecBox({
+    required this.label,
+    required this.value,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -249,28 +268,32 @@ class _SpecBox extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFF9FAFB),
+          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(
+            color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFE5E7EB),
+          ),
         ),
         child: Column(
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF9CA3AF),
+                color: isDark
+                    ? const Color(0xFF94A3B8)
+                    : const Color(0xFF9CA3AF),
                 letterSpacing: 0.6,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF111827),
+                color: isDark ? Colors.white : const Color(0xFF111827),
               ),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ShowCardTile extends StatelessWidget {
@@ -17,16 +18,23 @@ class ShowCardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = colors.isDark;
+    final cardColor = colors.surface;
+    final borderColor = colors.border;
+    final titleColor = colors.textPrimary;
+    final subtitleColor = colors.textSecondary;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -128,10 +136,10 @@ class ShowCardTile extends StatelessWidget {
                     show.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF111827),
+                      color: titleColor,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -139,9 +147,9 @@ class ShowCardTile extends StatelessWidget {
                     '${show.primaryGenre} · ${show.year}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF6B7280),
+                      color: subtitleColor,
                     ),
                   ),
                 ],

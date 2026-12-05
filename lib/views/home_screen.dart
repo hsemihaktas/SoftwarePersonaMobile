@@ -1,35 +1,34 @@
 import 'package:cineshelf/components/featured_carousel.dart';
 import 'package:cineshelf/components/show_card_tile.dart';
 import 'package:cineshelf/models/show_model.dart';
-import 'package:cineshelf/services/api_service.dart';
-import 'package:cineshelf/services/local_storage_service.dart';
-import 'package:cineshelf/views/show_detail_screen.dart';
-import 'package:cineshelf/views/watchlist_screen.dart';
+import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final List<Show> allShows;
+  final Set<int> watchlistIds;
+  final bool isLoading;
+  final String? errorMessage;
+  final Future<void> Function() onRefresh;
+  final Future<void> Function(Show show, String heroTag) onOpenDetail;
+
+  const HomeScreen({
+    super.key,
+    required this.allShows,
+    required this.watchlistIds,
+    required this.isLoading,
+    required this.errorMessage,
+    required this.onRefresh,
+    required this.onOpenDetail,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final ApiService _apiService = ApiService();
-  final LocalStorageService _storageService = LocalStorageService();
   final TextEditingController _searchController = TextEditingController();
-
-  List<Show> _allShows = [];
-  Set<int> _watchlistIds = {};
   String _searchQuery = '';
-  bool _isLoading = true;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    _initialize();
-  }
 
   @override
   void dispose() {
@@ -37,58 +36,12 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _initialize() async {
-    final savedIds = await _storageService.loadWatchlistIds();
-    if (mounted) {
-      setState(() => _watchlistIds = savedIds);
-    }
-    await _loadShows();
-  }
-
-  Future<void> _loadShows() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final shows = await _apiService.fetchShows();
-      if (!mounted) return;
-      setState(() {
-        _allShows = shows;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Yapımlar yüklenirken bir hata oluştu.';
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _toggleWatchlist(int showId) async {
-    setState(() {
-      if (_watchlistIds.contains(showId)) {
-        _watchlistIds.remove(showId);
-      } else {
-        _watchlistIds.add(showId);
-      }
-    });
-    await _storageService.saveWatchlistIds(_watchlistIds);
-  }
-
-  Future<void> _clearWatchlist() async {
-    setState(() => _watchlistIds.clear());
-    await _storageService.saveWatchlistIds(_watchlistIds);
-  }
-
   List<Show> get _visibleShows {
     final query = _searchQuery.trim().toLowerCase();
     if (query.isEmpty) {
-      return _allShows.take(50).toList();
+      return widget.allShows.take(50).toList();
     }
-    return _allShows
+    return widget.allShows
         .where(
           (show) =>
               show.name.toLowerCase().contains(query) ||
@@ -97,191 +50,103 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
   }
 
-  Future<void> _openDetail(Show show, String heroTag) async {
-    await Navigator.pushNamed(
-      context,
-      ShowDetailScreen.routeName,
-      arguments: ShowDetailArgs(
-        show: show,
-        heroTag: heroTag,
-        isInWatchlist: _watchlistIds.contains(show.id),
-        onToggleWatchlist: () => _toggleWatchlist(show.id),
-      ),
-    );
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _openWatchlist() async {
-    await Navigator.pushNamed(
-      context,
-      WatchlistScreen.routeName,
-      arguments: WatchlistArgs(
-        allShows: _allShows,
-        watchlistIds: _watchlistIds,
-        onRemove: _toggleWatchlist,
-        onClear: _clearWatchlist,
-        onOpenDetail: _openDetail,
-      ),
-    );
-    if (mounted) setState(() {});
-  }
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final titleColor = colors.textPrimary;
+    final subtitleColor = colors.textSecondary;
+    final searchFill = colors.surfaceVariant;
+
     final shows = _visibleShows;
     final featuredShows = _searchQuery.trim().isEmpty
-        ? _allShows.take(5).toList()
+        ? widget.allShows.take(5).toList()
         : const <Show>[];
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'CineShelf',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF111827),
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Popüler yapımları keşfet, listeni oluştur.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF6B7280),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      IconButton(
-                        onPressed: _openWatchlist,
-                        tooltip: 'İzleme Listem',
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFE5E7EB)),
-                        ),
-                        icon: const Icon(
-                          Icons.bookmarks_outlined,
-                          color: Color(0xFF111827),
-                        ),
-                      ),
-                      if (_watchlistIds.isNotEmpty)
-                        Positioned(
-                          right: -2,
-                          top: -2,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF111827),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${_watchlistIds.length}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'CineShelf',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: titleColor,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Popüler yapımları keşfet, listeni oluştur.',
+              style: TextStyle(fontSize: 13, color: subtitleColor),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(
+                color: searchFill,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                style: TextStyle(color: titleColor),
+                decoration: InputDecoration(
+                  hintText: 'Dizi veya tür ara...',
+                  hintStyle: TextStyle(color: subtitleColor, fontSize: 14),
+                  prefixIcon: Icon(Icons.search_rounded, color: subtitleColor),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: subtitleColor,
                           ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                  decoration: InputDecoration(
-                    hintText: 'Dizi veya tür ara...',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 14,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: Color(0xFF6B7280),
-                    ),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: Color(0xFF6B7280),
-                            ),
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: _buildBody(shows, featuredShows),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: _buildBody(shows, featuredShows, subtitleColor),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildBody(List<Show> shows, List<Show> featuredShows) {
-    if (_isLoading) {
+  Widget _buildBody(
+    List<Show> shows,
+    List<Show> featuredShows,
+    Color subtitleColor,
+  ) {
+    if (widget.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_errorMessage != null) {
+    if (widget.errorMessage != null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.wifi_off_rounded,
-              size: 44,
-              color: Color(0xFF9CA3AF),
-            ),
+            Icon(Icons.wifi_off_rounded, size: 44, color: subtitleColor),
             const SizedBox(height: 12),
             Text(
-              _errorMessage!,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF4B5563),
-              ),
+              widget.errorMessage!,
+              style: TextStyle(fontSize: 14, color: subtitleColor),
             ),
             const SizedBox(height: 14),
             ElevatedButton(
-              onPressed: _loadShows,
+              onPressed: widget.onRefresh,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF111827),
                 foregroundColor: Colors.white,
@@ -294,16 +159,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (shows.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'Aramanla eşleşen yapım bulunamadı.',
-          style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+          style: TextStyle(fontSize: 14, color: subtitleColor),
         ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: _loadShows,
+      onRefresh: widget.onRefresh,
       child: CustomScrollView(
         slivers: [
           if (featuredShows.isNotEmpty)
@@ -312,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.only(bottom: 14),
                 child: FeaturedCarousel(
                   shows: featuredShows,
-                  onTapShow: _openDetail,
+                  onTapShow: widget.onOpenDetail,
                 ),
               ),
             ),
@@ -332,8 +197,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   return ShowCardTile(
                     show: show,
                     heroTag: heroTag,
-                    isInWatchlist: _watchlistIds.contains(show.id),
-                    onTap: () => _openDetail(show, heroTag),
+                    isInWatchlist: widget.watchlistIds.contains(show.id),
+                    onTap: () => widget.onOpenDetail(show, heroTag),
                   );
                 },
                 childCount: shows.length,

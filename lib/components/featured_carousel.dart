@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FeaturedCarousel extends StatefulWidget {
@@ -53,6 +54,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
   @override
   Widget build(BuildContext context) {
     if (widget.shows.isEmpty) return const SizedBox.shrink();
+    final colors = AppColors.of(context);
 
     return Column(
       children: [
@@ -72,8 +74,18 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                   onTap: () => widget.onTapShow(show, heroTag),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF111827),
+                      color: colors.surface,
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.border),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: colors.isDark ? 0.35 : 0.05,
+                          ),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Row(
@@ -86,12 +98,15 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                             height: 128,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              return const SizedBox(
+                              return SizedBox(
                                 width: 92,
                                 height: 128,
-                                child: Icon(
-                                  Icons.movie_outlined,
-                                  color: Colors.white54,
+                                child: ColoredBox(
+                                  color: colors.surfaceVariant,
+                                  child: Icon(
+                                    Icons.movie_outlined,
+                                    color: colors.textSecondary,
+                                  ),
                                 ),
                               );
                             },
@@ -110,7 +125,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFBBF24),
+                                    color: colors.accent,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -118,7 +133,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                                     style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF111827),
+                                      color: Color(0xFF121212),
                                     ),
                                   ),
                                 ),
@@ -127,8 +142,8 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                                   show.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -138,8 +153,8 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                                   '${show.genres.take(2).join(' · ')} · ${show.year}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFFD1D5DB),
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -147,11 +162,11 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                             ),
                           ),
                         ),
-                        const Padding(
-                          padding: EdgeInsets.only(right: 12),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
                           child: Icon(
                             Icons.chevron_right_rounded,
-                            color: Colors.white70,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -174,8 +189,8 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
               height: 6,
               decoration: BoxDecoration(
                 color: isActive
-                    ? const Color(0xFF111827)
-                    : const Color(0xFFD1D5DB),
+                    ? (colors.isDark ? colors.accent : colors.textPrimary)
+                    : colors.border,
                 borderRadius: BorderRadius.circular(4),
               ),
             );
