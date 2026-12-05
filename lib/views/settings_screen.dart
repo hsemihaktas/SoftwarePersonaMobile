@@ -1,3 +1,4 @@
+import 'package:cineshelf/components/app_toast.dart';
 import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,11 +41,11 @@ class SettingsScreen extends StatelessWidget {
     if (confirmed == true) {
       await onClearWatchlist();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('İzleme listesi temizlendi'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      showAppToast(
+        context,
+        'İzleme listesi temizlendi',
+        icon: Icons.delete_outline_rounded,
+        iconColor: const Color(0xFFEF4444),
       );
     }
   }

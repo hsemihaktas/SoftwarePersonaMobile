@@ -1,18 +1,26 @@
+import 'package:cineshelf/components/app_toast.dart';
+import 'package:cineshelf/components/rating_dialog.dart';
+import 'package:cineshelf/components/show_actions_sheet.dart';
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/models/watchlist_entry.dart';
 import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ShowDetailArgs {
   final Show show;
   final String heroTag;
-  final bool isInWatchlist;
-  final Future<void> Function() onToggleWatchlist;
+  final WatchlistEntry? initialEntry;
+  final Future<void> Function(WatchStatus status, {int? userRating}) onSetStatus;
+  final Future<void> Function(int rating) onUpdateRating;
+  final Future<void> Function() onRemove;
 
   const ShowDetailArgs({
     required this.show,
     required this.heroTag,
-    required this.isInWatchlist,
-    required this.onToggleWatchlist,
+    required this.initialEntry,
+    required this.onSetStatus,
+    required this.onUpdateRating,
+    required this.onRemove,
   });
 }
 
@@ -28,57 +36,113 @@ class ShowDetailScreen extends StatefulWidget {
 }
 
 class _ShowDetailScreenState extends State<ShowDetailScreen> {
-  late bool _isInWatchlist;
+  WatchlistEntry? _entry;
 
   @override
   void initState() {
     super.initState();
-    _isInWatchlist = widget.args.isInWatchlist;
+    _entry = widget.args.initialEntry;
   }
 
-  Future<void> _handleToggle() async {
-    await widget.args.onToggleWatchlist();
-    setState(() => _isInWatchlist = !_isInWatchlist);
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            _isInWatchlist
-                ? 'İzleme listene eklendi'
-                : 'İzleme listenden çıkarıldı',
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _isInWatchlist
-              ? const Color(0xFF16A34A)
-              : const Color(0xFF374151),
-          duration: const Duration(seconds: 2),
-        ),
+  Future<void> _selectStatus(WatchStatus status) async {
+    if (status == WatchStatus.watched) {
+      final rating = await showRatingDialog(
+        context,
+        showName: widget.args.show.name,
+        initialRating: _entry?.userRating,
       );
+      if (rating == null) return;
+      await widget.args.onSetStatus(status, userRating: rating);
+      setState(() {
+        _entry = WatchlistEntry(
+          showId: widget.args.show.id,
+          status: WatchStatus.watched,
+          userRating: rating,
+        );
+      });
+      _showFeedback('İzlendi olarak kaydedildi · ★ $rating/5', isSuccess: true);
+      return;
+    }
+
+    await widget.args.onSetStatus(status);
+    setState(() {
+      _entry = WatchlistEntry(
+        showId: widget.args.show.id,
+        status: status,
+        userRating: _entry?.userRating,
+      );
+    });
+    _showFeedback('"${status.label}" listesine eklendi', isSuccess: true);
+  }
+
+  Future<void> _editRating() async {
+    final newRating = await showRatingDialog(
+      context,
+      showName: widget.args.show.name,
+      initialRating: _entry?.userRating,
+    );
+    if (newRating == null) return;
+    await widget.args.onUpdateRating(newRating);
+    setState(() {
+      _entry = (_entry ?? WatchlistEntry(showId: widget.args.show.id)).copyWith(
+        status: WatchStatus.watched,
+        userRating: newRating,
+      );
+    });
+    _showFeedback('Puanın güncellendi · ★ $newRating/5', isSuccess: true);
+  }
+
+  Future<void> _handleRemove() async {
+    await widget.args.onRemove();
+    setState(() => _entry = null);
+    _showFeedback('İzleme listenden çıkarıldı', isSuccess: false);
+  }
+
+  void _showFeedback(String message, {required bool isSuccess}) {
+    if (!mounted) return;
+    showAppToast(
+      context,
+      message,
+      icon: isSuccess
+          ? Icons.check_circle_rounded
+          : Icons.remove_circle_outline_rounded,
+      iconColor: isSuccess ? const Color(0xFFFBBF24) : const Color(0xFFEF4444),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final show = widget.args.show;
     final colors = AppColors.of(context);
-    final isDark = colors.isDark;
-    final bgColor = colors.background;
-    final titleColor = colors.textPrimary;
-    final bodyColor = colors.textSecondary;
-    final chipBg = colors.surfaceVariant;
-    final chipText = colors.textPrimary;
+    final isWatched = _entry?.status == WatchStatus.watched;
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: bgColor,
-        surfaceTintColor: bgColor,
+        backgroundColor: colors.background,
+        surfaceTintColor: Colors.transparent,
         title: const Text(
           'Detay',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),
+        actions: [
+          if (_entry != null)
+            IconButton(
+              onPressed: () => showShowActionsSheet(
+                context,
+                show: show,
+                entry: _entry!,
+                onSelectStatus: _selectStatus,
+                onEditRating: _editRating,
+                onRemove: _handleRemove,
+              ),
+              tooltip: 'Seçenekler',
+              icon: Icon(
+                Icons.more_horiz_rounded,
+                color: colors.textPrimary,
+              ),
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
@@ -91,14 +155,14 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                 borderRadius: BorderRadius.circular(16),
                 child: Image.network(
                   show.posterOriginal,
-                  height: 360,
+                  height: 350,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
                     return SizedBox(
-                      height: 360,
+                      height: 350,
                       child: ColoredBox(
-                        color: chipBg,
+                        color: colors.surfaceVariant,
                         child: const Center(
                           child: Icon(
                             Icons.movie_outlined,
@@ -118,7 +182,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
-                color: titleColor,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -133,7 +197,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: chipBg,
+                      color: colors.surfaceVariant,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -141,7 +205,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: chipText,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
@@ -153,8 +217,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: show.status == 'Running'
-                        ? const Color(0xFFDCFCE7)
-                        : chipBg,
+                        ? (colors.isDark
+                            ? const Color(0xFF22C55E).withValues(alpha: 0.18)
+                            : const Color(0xFFDCFCE7))
+                        : colors.surfaceVariant,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -163,8 +229,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: show.status == 'Running'
-                          ? const Color(0xFF166534)
-                          : chipText,
+                          ? (colors.isDark
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFF166534))
+                          : colors.textPrimary,
                     ),
                   ),
                 ),
@@ -176,25 +244,108 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                 _SpecBox(
                   label: 'PUAN',
                   value: '★ ${show.rating.toStringAsFixed(1)}',
-                  isDark: isDark,
+                  colors: colors,
                 ),
                 const SizedBox(width: 10),
-                _SpecBox(label: 'YIL', value: show.year, isDark: isDark),
+                _SpecBox(label: 'YIL', value: show.year, colors: colors),
                 const SizedBox(width: 10),
                 _SpecBox(
                   label: 'SÜRE',
                   value: show.runtime > 0 ? '${show.runtime} dk' : '—',
-                  isDark: isDark,
+                  colors: colors,
                 ),
               ],
             ),
+            if (isWatched && _entry?.userRating != null) ...[
+              const SizedBox(height: 14),
+              Material(
+                color: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: colors.accent.withValues(alpha: 0.5)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _editRating,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'SENİN PUANIN',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: colors.textSecondary,
+                                letterSpacing: 0.7,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                ...List.generate(5, (i) {
+                                  final filled = i < (_entry!.userRating ?? 0);
+                                  return Icon(
+                                    filled
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    size: 18,
+                                    color: colors.accent,
+                                  );
+                                }),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${_entry!.userRating} / 5',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 16,
+                              color: colors.accent,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Düzenle',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: colors.isDark
+                                    ? colors.accent
+                                    : colors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             Text(
               'Özet',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: titleColor,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -203,46 +354,71 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               style: TextStyle(
                 fontSize: 14,
                 height: 1.55,
-                color: bodyColor,
+                color: colors.textSecondary,
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            height: 52,
-            child: ElevatedButton.icon(
-              onPressed: _handleToggle,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _isInWatchlist
-                    ? const Color(0xFF374151)
-                    : (isDark
-                        ? const Color(0xFFFBBF24)
-                        : const Color(0xFF111827)),
-                foregroundColor: (!_isInWatchlist && isDark)
-                    ? const Color(0xFF111827)
-                    : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              icon: Icon(
-                _isInWatchlist
-                    ? Icons.bookmark_remove_outlined
-                    : Icons.bookmark_add_outlined,
-              ),
-              label: Text(
-                _isInWatchlist
-                    ? 'İzleme Listesinden Çıkar'
-                    : 'İzleme Listesine Ekle',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.border, width: 0.8)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: WatchStatus.values.map((status) {
+                final isSelected = _entry?.status == status;
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: () => _selectStatus(status),
+                        style: ElevatedButton.styleFrom(
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          backgroundColor: isSelected
+                              ? (status == WatchStatus.watched
+                                  ? colors.accent
+                                  : colors.primaryButtonBg)
+                              : colors.surfaceVariant,
+                          foregroundColor: isSelected
+                              ? (status == WatchStatus.watched
+                                  ? const Color(0xFF121212)
+                                  : colors.primaryButtonFg)
+                              : colors.textPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(status.icon, size: 16),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                status.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
           ),
         ),
@@ -254,12 +430,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
 class _SpecBox extends StatelessWidget {
   final String label;
   final String value;
-  final bool isDark;
+  final AppColors colors;
 
   const _SpecBox({
     required this.label,
     required this.value,
-    required this.isDark,
+    required this.colors,
   });
 
   @override
@@ -268,11 +444,9 @@ class _SpecBox extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFE5E7EB),
-          ),
+          border: Border.all(color: colors.border),
         ),
         child: Column(
           children: [
@@ -281,9 +455,7 @@ class _SpecBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
-                color: isDark
-                    ? const Color(0xFF94A3B8)
-                    : const Color(0xFF9CA3AF),
+                color: colors.textSecondary,
                 letterSpacing: 0.6,
               ),
             ),
@@ -293,7 +465,7 @@ class _SpecBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white : const Color(0xFF111827),
+                color: colors.textPrimary,
               ),
             ),
           ],

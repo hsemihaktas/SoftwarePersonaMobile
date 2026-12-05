@@ -1,4 +1,5 @@
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/models/watchlist_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -27,5 +28,21 @@ void main() {
     expect(show.rating, 6.6);
     expect(show.summary, 'Under the Dome is a story.');
     expect(show.toJson()['name'], 'Under the Dome');
+  });
+
+  test('WatchlistEntry serializes status and editable 5-star rating', () {
+    const entry = WatchlistEntry(
+      showId: 169,
+      status: WatchStatus.watched,
+      userRating: 5,
+    );
+
+    final roundTripped = WatchlistEntry.fromJson(entry.toJson());
+    expect(roundTripped.showId, 169);
+    expect(roundTripped.status, WatchStatus.watched);
+    expect(roundTripped.userRating, 5);
+
+    final edited = roundTripped.copyWith(userRating: 4);
+    expect(edited.userRating, 4);
   });
 }

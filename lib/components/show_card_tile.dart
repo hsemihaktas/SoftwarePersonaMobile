@@ -1,18 +1,19 @@
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/models/watchlist_entry.dart';
 import 'package:cineshelf/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ShowCardTile extends StatelessWidget {
   final Show show;
   final String heroTag;
-  final bool isInWatchlist;
+  final WatchStatus? watchStatus;
   final VoidCallback onTap;
 
   const ShowCardTile({
     super.key,
     required this.show,
     required this.heroTag,
-    required this.isInWatchlist,
+    required this.watchStatus,
     required this.onTap,
   });
 
@@ -55,20 +56,20 @@ class ShowCardTile extends StatelessWidget {
                       fit: BoxFit.cover,
                       loadingBuilder: (context, child, loadingProgress) {
                         if (loadingProgress == null) return child;
-                        return const ColoredBox(
-                          color: Color(0xFFF3F4F6),
-                          child: Center(
+                        return ColoredBox(
+                          color: colors.surfaceVariant,
+                          child: const Center(
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),
                         );
                       },
                       errorBuilder: (context, error, stackTrace) {
-                        return const ColoredBox(
-                          color: Color(0xFFF3F4F6),
+                        return ColoredBox(
+                          color: colors.surfaceVariant,
                           child: Icon(
                             Icons.movie_outlined,
                             size: 36,
-                            color: Colors.grey,
+                            color: colors.textSecondary,
                           ),
                         );
                       },
@@ -107,18 +108,20 @@ class ShowCardTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (isInWatchlist)
+                  if (watchStatus != null)
                     Positioned(
                       top: 8,
                       right: 8,
                       child: Container(
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF111827).withValues(alpha: 0.82),
+                          color: watchStatus == WatchStatus.watched
+                              ? const Color(0xFF16A34A).withValues(alpha: 0.9)
+                              : const Color(0xFF121212).withValues(alpha: 0.82),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.bookmark_rounded,
+                        child: Icon(
+                          watchStatus!.icon,
                           size: 14,
                           color: Colors.white,
                         ),

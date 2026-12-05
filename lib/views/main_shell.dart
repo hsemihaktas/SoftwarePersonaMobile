@@ -1,4 +1,5 @@
 import 'package:cineshelf/models/show_model.dart';
+import 'package:cineshelf/models/watchlist_entry.dart';
 import 'package:cineshelf/services/api_service.dart';
 import 'package:cineshelf/services/local_storage_service.dart';
 import 'package:cineshelf/theme/app_colors.dart';
@@ -26,7 +27,7 @@ class _MainShellState extends State<MainShell> {
 
   int _selectedIndex = 0;
   List<Show> _allShows = [];
-  Set<int> _watchlistIds = {};
+  Map<int, WatchlistEntry> _entries = {};
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -37,9 +38,9 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _initialize() async {
-    final savedIds = await _storageService.loadWatchlistIds();
+    final savedEntries = await _storageService.loadWatchlistEntries();
     if (mounted) {
-      setState(() => _watchlistIds = savedIds);
+      setState(() => _entries = savedEntries);
     }
     await _loadShows();
   }
@@ -66,20 +67,44 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
-  Future<void> _toggleWatchlist(int showId) async {
+  Future<void> _setShowStatus(
+    int showId,
+    WatchStatus status, {
+    int? userRating,
+  }) async {
     setState(() {
-      if (_watchlistIds.contains(showId)) {
-        _watchlistIds.remove(showId);
-      } else {
-        _watchlistIds.add(showId);
-      }
+      final existing = _entries[showId];
+      _entries[showId] = WatchlistEntry(
+        showId: showId,
+        status: status,
+        userRating: status == WatchStatus.watched
+            ? (userRating ?? existing?.userRating)
+            : existing?.userRating,
+      );
     });
-    await _storageService.saveWatchlistIds(_watchlistIds);
+    await _storageService.saveWatchlistEntries(_entries);
+  }
+
+  Future<void> _updateRating(int showId, int rating) async {
+    final existing = _entries[showId];
+    if (existing == null) return;
+    setState(() {
+      _entries[showId] = existing.copyWith(
+        status: WatchStatus.watched,
+        userRating: rating,
+      );
+    });
+    await _storageService.saveWatchlistEntries(_entries);
+  }
+
+  Future<void> _removeEntry(int showId) async {
+    setState(() => _entries.remove(showId));
+    await _storageService.saveWatchlistEntries(_entries);
   }
 
   Future<void> _clearWatchlist() async {
-    setState(() => _watchlistIds.clear());
-    await _storageService.saveWatchlistIds(_watchlistIds);
+    setState(() => _entries.clear());
+    await _storageService.saveWatchlistEntries(_entries);
   }
 
   Future<void> _openDetail(Show show, String heroTag) async {
@@ -89,8 +114,11 @@ class _MainShellState extends State<MainShell> {
       arguments: ShowDetailArgs(
         show: show,
         heroTag: heroTag,
-        isInWatchlist: _watchlistIds.contains(show.id),
-        onToggleWatchlist: () => _toggleWatchlist(show.id),
+        initialEntry: _entries[show.id],
+        onSetStatus: (status, {int? userRating}) =>
+            _setShowStatus(show.id, status, userRating: userRating),
+        onUpdateRating: (rating) => _updateRating(show.id, rating),
+        onRemove: () => _removeEntry(show.id),
       ),
     );
     if (mounted) setState(() {});
@@ -107,7 +135,7 @@ class _MainShellState extends State<MainShell> {
         children: [
           HomeScreen(
             allShows: _allShows,
-            watchlistIds: _watchlistIds,
+            entries: _entries,
             isLoading: _isLoading,
             errorMessage: _errorMessage,
             onRefresh: _loadShows,
@@ -115,55 +143,134 @@ class _MainShellState extends State<MainShell> {
           ),
           WatchlistScreen(
             allShows: _allShows,
-            watchlistIds: _watchlistIds,
-            onRemove: _toggleWatchlist,
+            entries: _entries,
+            onSetStatus: _setShowStatus,
+            onUpdateRating: _updateRating,
+            onRemove: _removeEntry,
             onClear: _clearWatchlist,
             onOpenDetail: _openDetail,
             onExploreTap: () => setState(() => _selectedIndex = 0),
           ),
           SettingsScreen(
             onToggleDarkMode: widget.onToggleDarkMode,
-            watchlistCount: _watchlistIds.length,
+            watchlistCount: _entries.length,
             onClearWatchlist: _clearWatchlist,
           ),
         ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
+          color: colors.isDark ? const Color(0xFF161616) : Colors.white,
           border: Border(top: BorderSide(color: colors.border, width: 0.8)),
         ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          backgroundColor: colors.surface,
-          surfaceTintColor: Colors.transparent,
-          indicatorColor: colors.isDark
-              ? colors.accent.withValues(alpha: 0.18)
-              : const Color(0xFF121212).withValues(alpha: 0.08),
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore_rounded),
-              label: 'Keşfet',
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                _NavItem(
+                  label: 'Keşfet',
+                  icon: Icons.explore_outlined,
+                  activeIcon: Icons.explore_rounded,
+                  isSelected: _selectedIndex == 0,
+                  colors: colors,
+                  onTap: () => setState(() => _selectedIndex = 0),
+                ),
+                _NavItem(
+                  label: 'Listem',
+                  icon: Icons.bookmarks_outlined,
+                  activeIcon: Icons.bookmarks_rounded,
+                  badgeCount: _entries.length,
+                  isSelected: _selectedIndex == 1,
+                  colors: colors,
+                  onTap: () => setState(() => _selectedIndex = 1),
+                ),
+                _NavItem(
+                  label: 'Ayarlar',
+                  icon: Icons.settings_outlined,
+                  activeIcon: Icons.settings_rounded,
+                  isSelected: _selectedIndex == 2,
+                  colors: colors,
+                  onTap: () => setState(() => _selectedIndex = 2),
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: _watchlistIds.isNotEmpty,
-                label: Text('${_watchlistIds.length}'),
-                child: const Icon(Icons.bookmarks_outlined),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  final int badgeCount;
+  final bool isSelected;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+    this.badgeCount = 0,
+    required this.isSelected,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor =
+        colors.isDark ? colors.accent : const Color(0xFF121212);
+    final itemColor = isSelected ? activeColor : colors.textSecondary;
+
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: isSelected ? 22 : 0,
+              height: 3,
+              margin: const EdgeInsets.only(bottom: 6),
+              decoration: BoxDecoration(
+                color: activeColor,
+                borderRadius: BorderRadius.circular(2),
               ),
-              selectedIcon: Badge(
-                isLabelVisible: _watchlistIds.isNotEmpty,
-                label: Text('${_watchlistIds.length}'),
-                child: const Icon(Icons.bookmarks_rounded),
-              ),
-              label: 'Listem',
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings_rounded),
-              label: 'Ayarlar',
+            Badge(
+              isLabelVisible: badgeCount > 0,
+              backgroundColor: activeColor,
+              textColor:
+                  colors.isDark ? const Color(0xFF121212) : Colors.white,
+              label: Text(
+                '$badgeCount',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: Icon(
+                isSelected ? activeIcon : icon,
+                size: 23,
+                color: itemColor,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: itemColor,
+              ),
             ),
           ],
         ),
